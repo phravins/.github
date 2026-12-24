@@ -1,1 +1,5 @@
 node_modules
+
+# model tool output
+tools/jumbo-model/out
+__pycache__

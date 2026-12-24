@@ -1,27 +1,29 @@
 {
   "name": "Happy Birthday from Jumbo!",
   "short_name": "Birthday Wish",
-  "description": "An interactive animated birthday wish experience with Jumbo the elephant",
-  "start_url": "/",
+  "description": "A 3D birthday surprise from Jumbo the elephant",
+  "start_url": "./",
   "display": "fullscreen",
-  "background_color": "#1a1a2e",
-  "theme_color": "#667eea",
-  "orientation": "portrait",
+  "background_color": "#ffd9e1",
+  "theme_color": "#ffb9c8",
+  "orientation": "any",
   "icons": [
     {
-      "src": "/elephant-bouquet.png",
+      "src": "./icons/jumbo-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/elephant-bouquet.png",
+      "src": "./icons/jumbo-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
-  "categories": ["entertainment", "lifestyle"],
-  "lang": "en",
-  "screenshots": []
+  "categories": [
+    "entertainment",
+    "lifestyle"
+  ],
+  "lang": "en"
 }
