@@ -9,15 +9,17 @@ import './App.css';
 const Stage = lazy(() => import('./three/Stage'));
 
 const VEIL_MS = 340;
+/** If a scene is stuck for this long, carry on with the 2D version. */
+const PATIENCE_S = 25;
 
 /** While developing, ?scene=4 jumps straight to a scene. */
 const firstScene = ((import.meta.env.DEV && Number(new URLSearchParams(location.search).get('scene'))) || 1) as SceneId;
 
 /** If 3D fails for any reason, the story still gets told in 2D. */
-class StageBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class StageBoundary extends Component<{ fallback: ReactNode; onFail: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: unknown) { console.error('3D stage failed, showing the 2D version', error); }
+  componentDidCatch(error: unknown) { console.error('3D stage failed, showing the 2D version', error); this.props.onFail(); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
@@ -40,7 +42,7 @@ function useMusic() {
     let resume = false;
     const vis = () => {
       if (document.hidden) { resume = !a.paused; a.pause(); }
-      else if (resume) a.play().catch(() => {});
+      else if (resume) a.play()?.catch(() => {});
     };
     document.addEventListener('visibilitychange', vis);
     return () => {
@@ -53,14 +55,14 @@ function useMusic() {
 
   const start = useCallback(() => {
     unlockAudio();
-    if (wanted.current) audio.current?.play().catch(() => {});
+    if (wanted.current) audio.current?.play()?.catch(() => {});
   }, []);
   const toggle = useCallback(() => {
     const a = audio.current;
     if (!a) return;
     wanted.current = a.paused;
     muteSfx(!a.paused);
-    if (a.paused) { unlockAudio(); a.play().catch(() => {}); } else a.pause();
+    if (a.paused) { unlockAudio(); a.play()?.catch(() => {}); } else a.pause();
   }, []);
   return { playing, start, toggle };
 }
@@ -81,10 +83,12 @@ export default function App() {
   const [spoke, setSpoke] = useState<SceneId | 0>(0);
   const [touched, setTouched] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [can3D] = useState(webglAvailable);
+  const [can3D, setCan3D] = useState(webglAvailable);
+  const [cast, setCast] = useState(false);
   const music = useMusic();
   const timer = useRef(0);
   const current = useRef<SceneId>(firstScene);
+  const asked = useRef<keyof typeof story.actions | null>(null);
 
   const next = useCallback((to: SceneId) => {
     setVeil(true);
@@ -94,6 +98,7 @@ export default function App() {
       setScene(to);
       setSpoke(0);
       setTouched(false);
+      asked.current = null;
       setVeil(false);
     }, VEIL_MS);
   }, []);
@@ -102,15 +107,38 @@ export default function App() {
   const ui = useMemo(() => ({ next, speak: () => setSpoke(current.current) }), [next]);
   const firstFrame = useCallback(() => setLoaded(true), []);
 
-  const open = () => { music.start(); setTouched(true); story.actions.open?.(); };
-  const cut = () => { setTouched(true); story.actions.cut?.(); };
+  const onCast = useCallback(() => setCast(true), []);
+  const goFlat = useCallback(() => setCan3D(false), []);
+
+  // The story must always go on: if we wait too long for something, change to 2D.
+  const waiting = can3D && (!loaded || scene === 3 || ((scene === 2 || scene === 5) && spoke !== scene) || touched);
+  useEffect(() => {
+    if (!waiting) return;
+    let s = 0;
+    const id = window.setInterval(() => { if (!document.hidden && ++s >= PATIENCE_S) goFlat(); }, 1000);
+    return () => window.clearInterval(id);
+  }, [waiting, scene, goFlat]);
+
+  /** Do what a tap means in this scene, if the scene is ready for it. */
+  const act = (what: 'open' | 'give' | 'cut') => {
+    const go = story.actions[what];
+    if (!go || touched) return;
+    setTouched(true);
+    asked.current = what;
+    go();
+  };
+  // Changing to 2D half-way through: finish what the visitor already tapped.
+  useEffect(() => {
+    if (!can3D && asked.current) story.actions[asked.current]?.();
+  }, [can3D]);
+  const open = () => { music.start(); act('open'); };
 
   const flat = <Fallback2D scene={scene} ui={ui} onReady={firstFrame} />;
   return (
     <main className="birthday" data-scene={scene}>
       {can3D ? (
-        <StageBoundary fallback={flat}>
-          <Suspense fallback={null}><Stage scene={scene} ui={ui} onFirstFrame={firstFrame} /></Suspense>
+        <StageBoundary fallback={flat} onFail={goFlat}>
+          <Suspense fallback={null}><Stage scene={scene} ui={ui} onFirstFrame={firstFrame} onCast={onCast} onLost={goFlat} /></Suspense>
         </StageBoundary>
       ) : flat}
 
@@ -121,6 +149,7 @@ export default function App() {
             <h1>🎁 Surprise 🎁</h1>
             <p className="hint">Tap the gift to open</p>
           </header>
+          {touched && !cast && can3D && <p className="coming" role="status">Jumbo is on his way…</p>}
           <p className="made-by">made by jumbo · v{__APP_VERSION__}</p>
         </>
       )}
@@ -129,7 +158,7 @@ export default function App() {
         <>
           <button className="tap" onClick={() => story.actions.poke?.()} aria-label="Say hello to Jumbo" />
           {spoke === 2 && (
-            <button className={`bubble ${touched ? 'leave' : ''}`} onClick={() => { setTouched(true); story.actions.give?.(); }}>
+            <button className={`bubble ${touched ? 'leave' : ''}`} onClick={() => act('give')}>
               Get your bouquet from Jumbo 💐<i aria-hidden />
             </button>
           )}
@@ -140,7 +169,7 @@ export default function App() {
 
       {scene === 4 && (
         <>
-          <button className="tap" onClick={cut} aria-label="Cut the cake" />
+          <button className="tap" onClick={() => act('cut')} aria-label="Cut the cake" />
           <header className={`title ${touched ? 'leave' : ''}`}>
             <h1>🎂 Time to Cut the Cake! 🎂</h1>
             <p className="hint">Tap on the cake to cut slices</p>
