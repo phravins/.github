@@ -2,35 +2,60 @@
 
 # Jumbo Birthday Surprise
 
-A fully interactive 3D web experience designed to celebrate special moments. This application takes the user through a guided storytelling journey features Jumbo the Elephant, complete with interactive 3D elements, animations, and sound.
+A birthday surprise you open in the browser. Jumbo the elephant pops out of a gift, brings flowers, carries in the cake with the whole family, helps you cut it, and reads you a birthday message. Everything is real-time 3D and made to be tapped, on phones first.
+
+## Versions
+
+- **Version 2** (this version): the whole story in 3D, with a 3D Jumbo sculpted to match the original artwork.
+- **Version 1**: the original app, with 2D Jumbo pictures and a 3D gift and cake.
 
 ## Features
 
-- **Interactive 3D Gift Box**: A physics-enabled gift box that can be opened with a tap. Automatically detects hardware capabilities and provides a 2D alternative if 3D is not supported.
-- **Narrative Journey**: Sequential storytelling scenes where Jumbo presents flowers and brings the cake.
-- **3D Cake Cutting**: A virtual birthday cake scene with interactive cutting mechanics and confetti celebration effects.
-- **Audio Experience**: Background music helps set the celebratory mood.
-- **Responsive Design**: Layouts automatically adapt to fit phones, tablets, and desktop screens.
+- **3D Jumbo**: wrinkled skin, soft ears, glossy eyes and a trunk that never quite stops moving. He walks, hops, waves, dances, blinks and laughs.
+- **Six scenes**: the gift, the bouquet meadow, the family on stage, cake cutting, the birthday message and the finale.
+- **Interactive cake**: tap to blow out the candles and cut a real slice.
+- **Sound**: birthday piano plus little sound effects, with one button to turn it all off.
+- **Smooth on phones**: small compressed models, detail that depends on the device, and a resolution that lowers itself if frames get slow. Works upright and sideways.
+- **2D version**: if a device cannot show 3D, the same story plays with the original artwork.
+- **Reduced motion**: calmer movement for people who ask their device for it.
 
 ## Technologies Used
 
-- **React**: Core framework for user interface
-- **Three.js / React Three Fiber**: For rendering the high-quality 3D scenes
-- **GSAP (GreenSock)**: Used for complex timeline animations and smooth transitions
-- **Vite**: Extremely fast build tool and development server
-- **TypeScript**: Ensures code reliability and maintainability
-- **Tailwind CSS**: Utility-first CSS framework for styling
-- **Radix UI**: Unstyled, accessible components for building high-quality design systems
-- **Lucide React**: Beautiful & consistent icons
-- **Sonner**: An opinionated toast component for React
-- **Zod**: TypeScript-first schema declaration and validation library
-- **React Hook Form**: Performant, flexible and extensible forms with easy-to-use validation
+- **React** and **TypeScript**
+- **Three.js / React Three Fiber** for the 3D scenes
+- **GSAP** for the animation timelines
+- **Vite** to develop and build
+- **Tailwind CSS** and **Radix UI** (the ready-made components in `src/components/ui`)
 
 ## Project Structure
 
-- **src/components**: Contains all React components used in the application.
-- **src/hooks**: Custom React hooks for shared logic.
-- **src/lib**: Utility functions and helper libraries.
+- **src/App.tsx**: the page: text, buttons, music and which scene is showing. The birthday name and message are in the scene 5 block here.
+- **src/three/director.ts**: what happens in each scene, and when. Start here to change timing, moves or camera framing.
+- **src/three/jumbo**: Jumbo's skin, eyes and body movement.
+- **src/three/props**: the gift, cake, flowers and party things, all built in code.
+- **src/three**: the sets, lights, camera and confetti.
+- **src/audio**: the sound effects.
+- **src/components/Fallback2D.tsx**: the 2D version.
+- **public/models**: the finished Jumbo models.
+- **tools/jumbo-model**: the scripts that sculpt those models. You only need them to change Jumbo's shape.
+
+While developing, add `?scene=4` to the address to jump straight to a scene (1 to 6).
+
+### Changing Jumbo's shape
+
+This needs Python 3.11+ and Node.
+
+```bash
+pip install numpy scipy scikit-image fast-simplification xatlas pillow
+```
+
+```bash
+python tools/jumbo-model/build.py
+```
+
+```bash
+tools/jumbo-model/optimise.sh
+```
 
 ## Getting Started
 
