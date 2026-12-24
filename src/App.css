@@ -48,6 +48,7 @@ body {
 .title.late { animation-delay: .5s; }
 .title.leave, .bubble.leave { animation: lift-out .35s ease-in forwards; pointer-events: none; }
 .hint { margin: 8px 0 0; font-size: clamp(1.05rem, 4.2vw, 1.4rem); font-weight: 600; color: var(--ink); animation: breathe 1.9s ease-in-out infinite; }
+.coming { position: absolute; top: 16dvh; left: 0; right: 0; margin: 0; text-align: center; font-size: 1.2rem; font-weight: 700; color: var(--ink); pointer-events: none; animation: puff-in .5s 1.6s both; }
 .made-by { position: absolute; bottom: calc(var(--bottom) - 4px); left: 0; right: 0; margin: 0; text-align: center; font-size: .85rem; font-weight: 500; color: rgba(107, 31, 74, .72); pointer-events: none; }
 
 /* ---- cloud shapes ---- */

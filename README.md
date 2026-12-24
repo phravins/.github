@@ -81,6 +81,12 @@ Follow these steps to run the project locally:
     npm run build
     ```
 
+## Publishing
+
+Every push to `main` builds the app and publishes it to GitHub Pages, using `.github/workflows/pages.yml`.
+
+In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**. With "Deploy from a branch", GitHub publishes the source code without building it, and visitors only see the loading screen.
+
 ## Credits
 
 Made by Jumbo

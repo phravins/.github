@@ -117,33 +117,36 @@ export function direct(scene: SceneId, ui: StageUi, whenReady: Promise<void>): (
       opened = true;
       idle.kill();
       sfx.rustle();
-      // keep him wriggling until the models have arrived
-      keep(gsap.to(g, { wiggle: 1.15, squash: 0.97, duration: 0.2 }));
-      void Promise.all([whenReady, new Promise((r) => setTimeout(r, 350))]).then(() => {
+      // The box answers the tap at once, even if Jumbo is still downloading.
+      const box = keep(gsap.timeline())
+        .to(g, { wiggle: 1.15, squash: 0.97, duration: 0.2 })
+        .to(g, { wiggle: 0, squash: 0.80, bow: 0.6, duration: 0.30, ease: 'power2.in' }, 0.3)
+        .call(() => { sfx.pop(); sfx.whoosh(); sfx.chime(); world.burst?.(0, 1.7, 0, 1.3); }, undefined, 0.6)
+        .to(g, { squash: 1.10, duration: 0.10 }, 0.6)
+        .to(g, { squash: 1, duration: 0.8, ease: 'elastic.out(1, 0.35)' }, 0.7)
+        .to(g, { glow: 1, duration: 0.22 }, 0.62)
+        .to(g, { lidX: 1.75, lidZ: -1.5, lidRX: -3.6, lidRZ: -1.1, duration: 1.05, ease: 'none' }, 0.62)
+        .to(g, { lidY: 1.9, duration: 0.45, ease: 'power2.out' }, 0.62)
+        .to(g, { lidY: -1.12, duration: 0.60, ease: 'power2.in' }, 1.07);
+      // He jumps out as the lid lifts, or as soon as he has arrived.
+      void whenReady.then(() => {
         if (!live || !world.hero) return;
-        const m = world.hero.mood;
+        const m = world.hero.mood, s = world.shot;
         reset(world.hero, { y: -0.55, scale: 0.74, cheer: 1, smile: 1, trunkUp: 0.7, turn: 0.1 });
-        const s = world.shot;
-        keep(gsap.timeline())
-          .to(g, { wiggle: 0, squash: 0.80, bow: 0.6, duration: 0.30, ease: 'power2.in' })
-          .call(() => { sfx.pop(); sfx.whoosh(); sfx.chime(); world.burst?.(0, 1.7, 0, 1.3); })
-          .to(g, { squash: 1.10, duration: 0.10 })
-          .to(g, { squash: 1, duration: 0.8, ease: 'elastic.out(1, 0.35)' })
-          .to(g, { glow: 1, duration: 0.22 }, 0.32)
-          .to(g, { lidX: 1.75, lidZ: -1.5, lidRX: -3.6, lidRZ: -1.1, duration: 1.05, ease: 'none' }, 0.32)
-          .to(g, { lidY: 1.9, duration: 0.45, ease: 'power2.out' }, 0.32)
-          .to(g, { lidY: -1.12, duration: 0.60, ease: 'power2.in' }, 0.77)
-          .to(m, { y: 1.40, stretch: 1.2, duration: 0.36, ease: 'power2.out' }, 0.36)
+        const late = box.time() > 1.2;
+        keep(gsap.timeline({ delay: Math.max(0, 0.66 - box.time()) }))
+          .call(() => { if (late) { sfx.pop(); world.burst?.(0, 1.7, 0, 1); } }, undefined, 0)
+          .to(m, { y: 1.40, stretch: 1.2, duration: 0.36, ease: 'power2.out' }, 0)
           .to(m, { y: 0.96, stretch: 0.88, duration: 0.28, ease: 'power2.in' })
           .to(m, { stretch: 1, duration: 0.7, ease: 'elastic.out(1, 0.4)' })
-          .to(m, { joy: 1, duration: 0.15 }, 0.85)
-          .to(m, { joy: 0, duration: 0.2 }, 1.65)
-          .call(sfx.toot, undefined, 0.95)
-          .call(() => world.burst?.(0, 1.9, 0.2, 0.9), undefined, 1.25)
-          .to(m, { cheer: 0, wave: 1, duration: 0.35 }, 1.75)
-          .to(s, { w: s.w * 0.62, h: s.h * 0.62, y: 2.0, duration: 1.3, ease: 'power2.inOut' }, 1.9)
-          .to(g, { glow: 1.7, duration: 0.8, ease: 'power2.in' }, 2.3)
-          .call(() => ui.next(2), undefined, 2.85);
+          .to(m, { joy: 1, duration: 0.15 }, 0.49)
+          .to(m, { joy: 0, duration: 0.2 }, 1.29)
+          .call(sfx.toot, undefined, 0.59)
+          .call(() => world.burst?.(0, 1.9, 0.2, 0.9), undefined, 0.89)
+          .to(m, { cheer: 0, wave: 1, duration: 0.35 }, 1.39)
+          .to(s, { w: s.w * 0.62, h: s.h * 0.62, y: 2.0, duration: 1.3, ease: 'power2.inOut' }, 1.54)
+          .to(g, { glow: 1.7, duration: 0.8, ease: 'power2.in' }, 1.94)
+          .call(() => ui.next(2), undefined, 2.49);
       });
     };
   }

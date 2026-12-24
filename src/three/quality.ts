@@ -18,7 +18,10 @@ export const quality = {
 export function webglAvailable() {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2'));
+    const gl = c.getContext('webgl2');
+    // phones only allow a few of these at a time, so hand it straight back
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
   } catch {
     return false;
   }

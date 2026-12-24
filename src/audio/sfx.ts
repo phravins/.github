@@ -23,7 +23,7 @@ export function unlockAudio() {
 
 export function muteSfx(m: boolean) {
   muted = m;
-  if (out && ctx) out.gain.setTargetAtTime(m ? 0 : 0.5, ctx.currentTime, 0.03);
+  if (out) out.gain.value = m ? 0 : 0.5;
 }
 
 function tone(type: OscillatorType, f: [number, number][], len: number, vol: number, at = 0, filter?: [BiquadFilterType, number, number]) {
@@ -38,9 +38,12 @@ function tone(type: OscillatorType, f: [number, number][], len: number, vol: num
   if (filter) {
     const b = ctx.createBiquadFilter();
     [b.type, b.frequency.value, b.Q.value] = filter;
-    node = o.connect(b);
+    o.connect(b);
+    node = b;
   }
-  node.connect(g).connect(out);
+  // connect() returns nothing in older Safari, so never chain it
+  node.connect(g);
+  g.connect(out);
   o.start(t);
   o.stop(t + len + 0.02);
 }
@@ -56,12 +59,14 @@ function hiss(type: BiquadFilterType, from: number, to: number, len: number, vol
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + len * 0.25);
   g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  s.connect(b).connect(g).connect(out);
+  s.connect(b);
+  b.connect(g);
+  g.connect(out);
   s.start(t, Math.random() * 0.5);
   s.stop(t + len + 0.02);
 }
 
-export const sfx = {
+const sounds = {
   rustle: () => { hiss('highpass', 2500, 5200, 0.22, 0.12); hiss('highpass', 3000, 4200, 0.18, 0.10, 0.16); },
   pop: () => { tone('sine', [[0, 620], [1, 90]], 0.16, 0.7); hiss('bandpass', 1800, 500, 0.10, 0.4); },
   whoosh: () => hiss('bandpass', 300, 1900, 0.42, 0.22, 0, 1.4),
@@ -75,7 +80,12 @@ export const sfx = {
   blow: () => hiss('lowpass', 900, 260, 0.5, 0.35),
   slice: () => { hiss('highpass', 3800, 6500, 0.16, 0.10); tone('sine', [[0, 170], [1, 80]], 0.12, 0.25, 0.10); },
   cheer: () => {
-    sfx.chime();
+    sounds.chime();
     for (let i = 0; i < 26; i++) hiss('bandpass', 1100 + Math.random() * 900, 900, 0.05, 0.10 + Math.random() * 0.10, Math.random() * 1.5, 2);
   },
 };
+
+/** A sound that can't play must never stop the show. */
+const safely = (play: () => void) => () => { try { play(); } catch { /* carry on in silence */ } };
+
+export const sfx = Object.fromEntries(Object.entries(sounds).map(([name, play]) => [name, safely(play)])) as typeof sounds;

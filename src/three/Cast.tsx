@@ -103,17 +103,22 @@ export function Cast({ scene, onReady }: { scene: SceneId; onReady: () => void }
     world.family = cast.family;
     // Compile every shader and upload every texture now, so no scene change hitches.
     const hidden: THREE.Object3D[] = [];
-    stage.traverse((o) => {
-      if (!o.visible) { hidden.push(o); o.visible = true; }
-      const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      for (const t of [mat?.map, mat?.normalMap, mat?.bumpMap, mat?.roughnessMap]) if (t) gl.initTexture(t);
-    });
     let live = true;
     const done = () => { if (live) onReady(); };
-    gl.compileAsync(stage, camera).then(done, done);
+    // Some graphics drivers never report that they finished, so don't wait for long.
+    const enough = window.setTimeout(done, 2000);
+    try {
+      stage.traverse((o) => {
+        if (!o.visible) { hidden.push(o); o.visible = true; }
+        const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        for (const t of [mat?.map, mat?.normalMap, mat?.bumpMap, mat?.roughnessMap]) if (t) gl.initTexture(t);
+      });
+      gl.compileAsync(stage, camera).then(done, done);
+    } catch { done(); }
     for (const o of hidden) o.visible = false;
     return () => {
       live = false;
+      window.clearTimeout(enough);
       world.hero = world.cakey = null;
       world.family = [];
     };

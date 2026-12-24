@@ -34,14 +34,24 @@ function Direction({ scene, ready, whenReady, ui }: { scene: SceneId; ready: boo
   return null;
 }
 
-export default function Stage({ scene, ui, onFirstFrame }: { scene: SceneId; ui: StageUi; onFirstFrame: () => void }) {
+interface StageProps {
+  scene: SceneId;
+  ui: StageUi;
+  onFirstFrame: () => void;
+  /** Jumbo and his family have arrived. */
+  onCast: () => void;
+  /** The device gave up on 3D and did not recover. */
+  onLost: () => void;
+}
+
+export default function Stage({ scene, ui, onFirstFrame, onCast, onLost }: StageProps) {
   const [ready, setReady] = useState(false);
   const [gate] = useState(() => {
     let open = () => {};
     const when = new Promise<void>((r) => { open = r; });
     return { when, open };
   });
-  const [handleReady] = useState(() => () => { setReady(true); gate.open(); });
+  const [handleReady] = useState(() => () => { setReady(true); gate.open(); onCast(); });
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -70,6 +80,10 @@ export default function Stage({ scene, ui, onFirstFrame }: { scene: SceneId; ui:
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.NeutralToneMapping;
         gl.toneMappingExposure = 1.02;
+        const el = gl.domElement;
+        let gone = 0;
+        el.addEventListener('webglcontextlost', () => { gone = window.setTimeout(() => { if (el.isConnected) onLost(); }, 3000); });
+        el.addEventListener('webglcontextrestored', () => window.clearTimeout(gone));
         requestAnimationFrame(() => requestAnimationFrame(onFirstFrame));
       }}
     >

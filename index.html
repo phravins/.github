@@ -18,8 +18,9 @@
   <style>
     /* Paints before any script arrives. */
     body { margin: 0; background: #ffd9e1; }
-    #root:empty { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #fff2f4, #ffc3cf); }
+    #root:empty { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: radial-gradient(circle at 50% 45%, #fff2f4, #ffc3cf); }
     #root:empty::before { content: '🎁'; font-size: 76px; }
+    #root:empty::after { content: 'Loading your surprise…'; font: 600 18px system-ui, sans-serif; color: #6b1f4a; }
   </style>
 </head>
 
